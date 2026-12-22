@@ -1,0 +1,30 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item target/release/umtwallpaper.exe dist/UMTwallpaper.exe
+          $hash = (Get-FileHash dist/UMTwallpaper.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  UMTwallpaper.exe" | Out-File dist/SHA256SUMS.txt -Encoding ascii
+      - name: Publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create $env:TAG dist/UMTwallpaper.exe dist/SHA256SUMS.txt --repo $env:GITHUB_REPOSITORY --title "UMTwallpaper $env:TAG" --generate-notes

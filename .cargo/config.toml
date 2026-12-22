@@ -1,0 +1,3 @@
+# Release exe tek başına çalışsın diye C çalışma zamanını statik bağla.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
